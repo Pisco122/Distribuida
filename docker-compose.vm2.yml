@@ -1,0 +1,88 @@
+services:
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: helpdesk-mq
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - vm2-net
+
+  report-service:
+    build: ./report-service
+    container_name: helpdesk-report
+    environment:
+      DB_HOST: 192.168.122.54
+      DB_PORT: 5432
+      DB_NAME: db_reportes
+      DB_USER: helpdesk_user
+      DB_PASSWORD: helpdesk_pass
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USER: guest
+      RABBITMQ_PASS: guest
+    ports:
+      - "8002:8002"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - vm2-net
+
+  worker-1:
+    build: ./report-service
+    container_name: helpdesk-worker-1
+    command: ["python", "worker.py"]
+    environment:
+      WORKER_NAME: worker-1
+      DB_HOST: 192.168.122.54
+      DB_PORT: 5432
+      DB_NAME: db_reportes
+      DB_USER: helpdesk_user
+      DB_PASSWORD: helpdesk_pass
+      SUPPORT_SERVICE_URL: http://192.168.122.54:8001
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USER: guest
+      RABBITMQ_PASS: guest
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - vm2-net
+
+  worker-2:
+    build: ./report-service
+    container_name: helpdesk-worker-2
+    command: ["python", "worker.py"]
+    environment:
+      WORKER_NAME: worker-2
+      DB_HOST: 192.168.122.54
+      DB_PORT: 5432
+      DB_NAME: db_reportes
+      DB_USER: helpdesk_user
+      DB_PASSWORD: helpdesk_pass
+      SUPPORT_SERVICE_URL: http://192.168.122.54:8001
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USER: guest
+      RABBITMQ_PASS: guest
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - vm2-net
+
+volumes:
+  rabbitmq_data:
+
+networks:
+  vm2-net:
+    driver: bridge

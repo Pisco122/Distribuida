@@ -1,0 +1,68 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: helpdesk-db
+    environment:
+      POSTGRES_USER: helpdesk_user
+      POSTGRES_PASSWORD: helpdesk_pass
+      POSTGRES_DB: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U helpdesk_user -d db_negocio"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - vm1-net
+
+  support-service:
+    build: ./support-service
+    container_name: helpdesk-support
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: db_negocio
+      DB_USER: helpdesk_user
+      DB_PASSWORD: helpdesk_pass
+    ports:
+      - "8001:8001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - vm1-net
+
+  api-gateway:
+    build: ./api-gateway
+    container_name: helpdesk-gateway
+    environment:
+      SUPPORT_SERVICE_URL: http://support-service:8001
+      REPORT_SERVICE_URL: http://192.168.122.47:8002
+      GATEWAY_TIMEOUT: "5.0"
+    ports:
+      - "8000:8000"
+    depends_on:
+      - support-service
+    networks:
+      - vm1-net
+
+  frontend:
+    build: ./frontend
+    container_name: helpdesk-frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - api-gateway
+    networks:
+      - vm1-net
+
+volumes:
+  postgres_data:
+
+networks:
+  vm1-net:
+    driver: bridge
