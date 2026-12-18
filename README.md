@@ -1,6 +1,6 @@
 # HelpDesk Distribuido — Arquitectura de Microservicios
 
-Aplicación web distribuida basada en microservicios contenerizados, desplegada en dos máquinas virtuales independientes con Ubuntu Server 24.04. Implementa comunicación síncrona mediante API REST (HTTP/JSON) y procesamiento asíncrono concurrente mediante RabbitMQ (AMQP) bajo el patrón *Competing Consumers*.
+Aplicación web distribuida basada en microservicios contenerizados, desplegada en dos máquinas virtuales independientes con Linux Mint (base Ubuntu 24.04 LTS). Implementa comunicación síncrona mediante API REST (HTTP/JSON) y procesamiento asíncrono concurrente mediante RabbitMQ (AMQP) bajo el patrón *Competing Consumers*.
 
 ## Arquitectura del Sistema
 
@@ -19,7 +19,7 @@ Aplicación web distribuida basada en microservicios contenerizados, desplegada 
   * `worker-1` y `worker-2` consumen en paralelo con reparto justo (`prefetch_count=1`), confirmación manual (*Manual ACK*) y desvío de errores hacia *Dead Letter Queue* (`report_jobs_dlq`).
 
 ## Tecnologías Utilizadas
-* **Virtualización y SO:** QEMU/KVM · Ubuntu Server 24.04
+* **Virtualización y SO:** QEMU/KVM · Linux Mint (base Ubuntu 24.04 LTS)
 * **Contenedores:** Docker Engine · Docker Compose v2
 * **Frontend:** React 18 · Vite · Bootstrap 5
 * **Backend:** Python 3.11 · FastAPI · Uvicorn · HTTPX
